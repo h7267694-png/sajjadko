@@ -2,6 +2,7 @@
 import { Icon } from 'astro-icon/components';
 import { SITE } from 'astrowind:config';
 import { getSettings, toLocale, formatPhone, homeHref } from '~/utils/site';
+import { buildWaLink } from '~/utils/whatsapp';
 
 interface Link {
   text?: string;
@@ -27,6 +28,8 @@ const settings = await getSettings();
 const locale = toLocale(Astro.currentLocale);
 const brandName = settings?.brand?.[locale] ?? SITE?.name;
 const { socialLinks = [], secondaryLinks = [], links = [], footNote = '', theme = 'light' } = Astro.props;
+const footerSource = `${locale === 'ar' ? 'تذييل الصفحة' : 'Footer'} ${decodeURI(Astro.url.pathname)}`;
+const footerWa = settings?.whatsapp ? buildWaLink(settings.whatsapp, locale, 'home', footerSource) : null;
 ---
 
 <footer class:list={[{ dark: theme === 'dark' }, 'relative border-t border-gray-200 dark:border-slate-800 not-prose']}>
@@ -46,7 +49,9 @@ const { socialLinks = [], secondaryLinks = [], links = [], footNote = '', theme 
               {settings.hours?.[locale] && <p>{settings.hours[locale]}</p>}
               {settings.whatsapp && (
                 <p>
-                  <a class="hover:underline" dir="ltr" href={`tel:+${settings.whatsapp}`} data-call>
+                  {/* واتساب فقط (طلب المالك 2026-12-04): الرقم يفتح واتساب، لا رابط اتصال */}
+                  {locale === 'ar' ? 'واتساب: ' : 'WhatsApp: '}
+                  <a class="hover:underline" dir="ltr" href={footerWa?.href} target="_blank" rel="noopener">
                     {formatPhone(settings.whatsapp)}
                   </a>
                 </p>
