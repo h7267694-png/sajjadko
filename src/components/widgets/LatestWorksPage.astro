@@ -8,6 +8,8 @@ import PageLayout from '~/layouts/PageLayout.astro';
 import Breadcrumbs from '~/components/common/Breadcrumbs.astro';
 import WhatsAppButton from '~/components/ui/WhatsAppButton.astro';
 import { toLocale } from '~/utils/site';
+import { productHref } from '~/utils/products';
+import { areaParts } from '~/utils/taxonomy';
 import type { ProductEntry } from '~/utils/products';
 
 export interface Props {
@@ -18,6 +20,15 @@ const lang = toLocale(Astro.currentLocale);
 // أول PAGE_SIZE عمل في الصفحة، والباقي بزر «عرض المزيد» (/frag/): حجم ثابت مهما زادت الأعمال
 const [first = [], ...more] = chunk(items, PAGE_SIZE);
 const ar = lang === 'ar';
+// كل الأعمال (لا أول 12 فقط) مجمّعة حسب المحافظة: روابط نصية لكل عمل، والأكثر أعمالًا أولًا. من البيانات وحدها، بلا نص مكتوب باليد
+const govs = new Map<string, { name: string; jobs: { href: string; name: string; area: string }[] }>();
+for (const p of items) {
+  const w = areaParts(p.data.latestWork!.area!, lang);
+  const g = govs.get(w.gov) ?? { name: w.govName, jobs: [] };
+  g.jobs.push({ href: productHref(lang, p.id), name: p.data[lang]!.name, area: w.area });
+  govs.set(w.gov, g);
+}
+const byGov = [...govs.values()].sort((a, b) => b.jobs.length - a.jobs.length);
 const t = ar
   ? {
       title: 'من أعمالنا الأخيرة في الكويت — سجادكو الكويت',
@@ -26,6 +37,10 @@ const t = ar
       intro: 'أعمال نفذناها مؤخرًا في مناطق الكويت. اضغط على اسم الخامة لترى مواصفاتها وألوانها.',
       home: 'الرئيسية',
       in: 'في',
+      govH2: 'سجاد وموكيت ركّبناه في محافظات الكويت',
+      govIntro: 'كل أعمالنا المنشورة مرتبة حسب المحافظة، مع اسم المنطقة. نصل إلى كل مناطق الكويت.',
+      govH3: (g: string) => `سجاد في محافظة ${g}`,
+      jobs: (n: number) => (n === 1 ? 'عمل واحد' : n === 2 ? 'عملان' : n <= 10 ? `${n} أعمال` : `${n} عملًا`),
     }
   : {
       title: 'Our Recent Carpet Work in Kuwait | Sajjadko Kuwait',
@@ -34,6 +49,10 @@ const t = ar
       intro: 'Jobs we completed recently across Kuwait. Tap a material name to see its specifications and colours.',
       home: 'Home',
       in: 'in',
+      govH2: 'Carpet we fitted across Kuwait governorates',
+      govIntro: 'All our published jobs grouped by governorate, with the area. We serve all areas of Kuwait.',
+      govH3: (g: string) => `Carpet in ${g} Governorate`,
+      jobs: (n: number) => (n === 1 ? '1 job' : `${n} jobs`),
     };
 ---
 
@@ -51,6 +70,27 @@ const t = ar
       {first.map((p, i) => <WorkCard entry={p} lang={lang} eager={i < 2} />)}
     </ul>
     <LoadMore lang={lang} list="works" pages={more.length} rest={items.length - first.length} target="works-list" />
+    <h2 class="text-2xl font-bold mt-12 mb-3">{t.govH2}</h2>
+    <p class="mb-6 text-muted">{t.govIntro}</p>
+    {
+      byGov.map((g) => (
+        <section class="mb-6">
+          <h3 class="text-lg font-semibold mb-2">
+            {t.govH3(g.name)} <span class="text-sm font-normal text-muted">({t.jobs(g.jobs.length)})</span>
+          </h3>
+          <ul class="list-disc ps-6 space-y-1">
+            {g.jobs.map((j) => (
+              <li>
+                <a href={j.href} class="hover:underline">
+                  {j.name}
+                </a>
+                <span class="text-muted">&nbsp;— {j.area}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
     <div class="my-10"><WhatsAppButton type="project" pageName={t.h1} position="end" /></div>
   </section>
 </PageLayout>
