@@ -66,6 +66,13 @@ export const areaLabel = (id: string, lang: Lang) => {
   const g = (areasData.governorates as Record<string, { ar: string; en: string }>)[a.gov];
   return lang === 'ar' ? `${a.ar}، محافظة ${g.ar}` : `${a.en}, ${g.en} Governorate`;
 };
+// المنطقة واسم محافظتها منفصلين (تجميع الأعمال حسب المحافظة في «من أعمالنا الأخيرة»)
+export const areaParts = (id: string, lang: Lang) => {
+  const a = areasData.areas.find((x) => x.id === id);
+  if (!a) return { gov: id, govName: id, area: id };
+  const g = (areasData.governorates as Record<string, { ar: string; en: string }>)[a.gov];
+  return { gov: a.gov, govName: g[lang], area: a[lang] };
+};
 
 // تسميات العرض للتصنيف والمكان (صفحة المنتج ولوحة الإدارة)
 export const CATEGORY_LABELS: Record<(typeof PRODUCT_CATEGORIES)[number], { ar: string; en: string }> = {
