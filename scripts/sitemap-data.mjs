@@ -13,7 +13,12 @@ const HREFLANG = { en: 'en-KW', ar: 'ar-KW' };
 // النشر المجدول (src/utils/live.ts): المنتج ذو publishDate القادم لا يدخل الخريطة، وlastmod له هو الأحدث
 // بين آخر commit ويوم ظهوره (الملف يُرفع قبل موعده بأيام).
 const todayKuwait = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuwait', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kuwait',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
 const dayOf = (d) => (d instanceof Date ? d.toISOString() : String(d)).slice(0, 10);
 const isDue = (d) => !d || dayOf(d) <= todayKuwait();
 const laterOf = (git, pub) => {
@@ -78,12 +83,15 @@ export function sitemapData(root, site) {
 
   // الصفحات: الأزواج بـtranslationKey. صفحة تعرض شبكة منتجات تتغير بتغيرها
   const byKey = new Map();
+  const guides = [];
   for (const f of list(path.join(root, 'src/content/pages'), /\.mdx?$/)) {
     const d = frontmatter(f);
-    if (!d || d.status !== 'published' || !d.urlPath || d.kind === 'home') continue;
+    if (!d || d.status !== 'published' || !isDue(d.publishDate) || !d.urlPath || d.kind === 'home') continue;
     const g = byKey.get(d.translationKey) ?? { entries: [], sources: [] };
     g.entries.push({ lang: d.lang, url: url(`${pre(d.lang)}/${d.urlPath}/`) });
     g.sources.push(rel(f), ...(d.productGrid ? allProductSources : []));
+    if (d.publishDate && (!g.publishDate || dayOf(d.publishDate) > dayOf(g.publishDate))) g.publishDate = d.publishDate;
+    if (d.lang === 'ar' && d.urlPath.startsWith('guides/')) guides.push({ f: rel(f), publishDate: d.publishDate });
     byKey.set(d.translationKey, g);
   }
   groups.push(...byKey.values());
@@ -105,6 +113,18 @@ export function sitemapData(root, site) {
         { lang: 'en', url: url('/en/products/') },
       ],
       sources: ['src/components/widgets/ProductsIndexPage.astro', ...products.map((p) => rel(p.f))],
+    });
+
+  // فهرس الأدلة (عربي فقط): يتغير بظهور دليل جديد أو تعديل أحدها
+  if (guides.length)
+    groups.push({
+      entries: [{ lang: 'ar', url: url('/guides/') }],
+      sources: ['src/components/widgets/GuidesIndexPage.astro', ...guides.map((g) => g.f)],
+      publishDate: guides
+        .map((g) => g.publishDate)
+        .filter(Boolean)
+        .sort((a, b) => dayOf(a).localeCompare(dayOf(b)))
+        .pop(),
     });
 
   // أعمالنا الأخيرة: تُبنى فقط إن وُجد منتج مفعّل فيه الخيار

@@ -112,6 +112,7 @@ export const getFooterData = (l: Locale) => ({
         { text: 'أسعار السجاد والموكيت', href: '/guides/carpet-prices-kuwait/' },
         { text: 'كل أقسام السجاد', href: '/carpets/' },
         { text: 'كل المنتجات', href: '/products/' },
+        { text: 'أدلة السجاد والموكيت', href: '/guides/' },
       ]
     : [
         { text: 'About us', href: '/en/about/' },

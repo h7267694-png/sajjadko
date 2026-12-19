@@ -320,6 +320,7 @@ const pagesCollection = defineCollection({
       ...pageFields,
       kind: z.enum(['home', 'category', 'opportunity', 'local', 'faq', 'about', 'contact', 'service']),
       parent: z.string().optional(), // translationKey للأب الأعلى
+      publishDate: z.coerce.date().optional(), // نشر مجدول للأدلة (src/utils/live.ts): تاريخ قادم = مخفية حتى يومها
       waType: z.enum(WA_TYPES).optional(), // نوع رسالة واتساب (7.2). الافتراضي: category
       // شبكة النماذج (6.1 بند 5): تعرض المنتجات المطابقة للتصنيف أو المكان
       productGrid: z

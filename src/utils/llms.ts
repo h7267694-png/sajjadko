@@ -3,7 +3,7 @@
 import { getCollection } from 'astro:content';
 import { isDue } from '~/utils/live';
 import { getSettings, formatPhone } from '~/utils/site';
-import { pageHref } from '~/utils/pages';
+import { isLivePage, pageHref } from '~/utils/pages';
 import { productHref } from '~/utils/products';
 import { CATEGORY_LABELS, PLACE_LABELS, PRICE_UNIT_LABELS } from '~/utils/taxonomy';
 
@@ -12,8 +12,10 @@ const abs = (p: string) => new URL(p, SITE).href;
 
 async function data() {
   const settings = await getSettings();
-  const pages = (await getCollection('pages')).filter((p) => p.data.status === 'published' && p.data.kind !== 'home');
-  const products = (await getCollection('products')).filter((p) => p.data.status === 'published' && isDue(p.data.publishDate));
+  const pages = (await getCollection('pages')).filter((p) => isLivePage(p) && p.data.kind !== 'home');
+  const products = (await getCollection('products')).filter(
+    (p) => p.data.status === 'published' && isDue(p.data.publishDate)
+  );
   return { settings, pages, products };
 }
 

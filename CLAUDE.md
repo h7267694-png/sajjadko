@@ -195,3 +195,9 @@ See [AGENTS.md](./AGENTS.md) for all project documentation and AI agent instruct
 - Fix: arrows are visible from first paint; the slider activates (`data-ready`, arm next slide, autoplay) on the first visitor interaction (`pointerdown`, `touchstart`, `keydown`, `scroll`, `pointermove`) or 10 s after `load`, whichever comes first. Arrows, dots and swipe work before activation. Do not bring back a short post-load timer, and do not fetch slide 2+ during load.
 - Home category tiles use `quality={62}` (the zawali tile was 11KB at 200w; circles are at most 225px).
 - Simulated Lighthouse (LHCI) cannot see this class of problem: check slider/animation changes with `--throttling-method=devtools` as well.
+
+## Step 69 (scheduled guides, guides index, 2026-12-20)
+
+- `pages` accept `publishDate` (same rule as products, `isLivePage` in `utils/pages.ts`): a future date keeps the page out of the build, lists, sitemap and llms until that day. The daily build publishes it. Always filter pages with `isLivePage`, never with `status` alone.
+- `/guides/` (`widgets/GuidesIndexPage.astro`, Arabic only) lists live guides; footer link. Guides without a `parent` get the index in the breadcrumb and the three newest guides as related links automatically. Never link from a live page to a guide that is still scheduled (the quality gate fails on the broken link).
+- Published: `carpet-cleaning-home`. Scheduled weekly (Sundays): `carpet-on-tile` 27 Dec, `carpet-materials` 3 Jan, `moquette-thickness` 10 Jan, `new-carpet-problems` 17 Jan, `carved-vs-printed-carpet` 24 Jan. Client rule: no filler text. Cleaning figures come from the CRI care guide and GSA, linked in the page. We do not claim a carpet washing service.

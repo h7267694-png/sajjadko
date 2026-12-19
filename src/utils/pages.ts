@@ -3,6 +3,7 @@
 // يفشل البناء (24.5) عند: صفحة منشورة بلا زوج (إلا مع noTranslation)، أب غير موجود، رابط مكرر.
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { localePrefix, type Locale } from '~/utils/site';
+import { isDue } from '~/utils/live';
 
 export type PageEntry = CollectionEntry<'pages'>;
 
@@ -11,8 +12,19 @@ export const pageHref = (lang: Locale, urlPath: string) => `${localePrefix(lang)
 
 const HOME = { en: { text: 'Home', href: '/en/' }, ar: { text: 'الرئيسية', href: '/' } };
 
+/** منشورة وحان تاريخها: الشرط الوحيد لظهور صفحة في البناء والقوائم وllms */
+export const isLivePage = (e: PageEntry) => e.data.status === 'published' && isDue(e.data.publishDate);
+
+export const GUIDES_INDEX = { text: 'أدلة السجاد والموكيت', href: '/guides/' };
+export const isGuide = (e: PageEntry) => e.data.lang === 'ar' && e.data.urlPath.startsWith('guides/');
+/** الأدلة المنشورة، الأحدث أولًا */
+export const sortGuides = (a: PageEntry, b: PageEntry) =>
+  (b.data.publishDate ?? b.data.updated ?? new Date(0)).getTime() -
+  (a.data.publishDate ?? a.data.updated ?? new Date(0)).getTime();
+
 // المسودات تظهر في التطوير فقط، ولا تدخل البناء ولا الخريطة.
-const visible = (e: PageEntry) => e.data.status === 'published' || (import.meta.env.DEV && e.data.status === 'draft');
+const visible = (e: PageEntry) =>
+  isLivePage(e) || (import.meta.env.DEV && (e.data.status === 'draft' || e.data.status === 'published'));
 
 export async function getPageProps(lang: Locale) {
   const all = (await getCollection('pages')).filter(visible);
@@ -59,6 +71,7 @@ export async function getPageProps(lang: Locale) {
           } as { en?: string; ar?: string },
           breadcrumbs: [
             HOME[lang],
+            ...(isGuide(entry) && !chain.length ? [GUIDES_INDEX] : []),
             ...chain.map((p) => ({ text: p.data.h1, href: pageHref(lang, p.data.urlPath) })),
             { text: d.h1 },
           ],
@@ -69,6 +82,17 @@ export async function getPageProps(lang: Locale) {
               .filter((e) => e.data.lang === lang && e !== entry && e.data.kind !== 'home')
               .filter((e) => e.data.parent === d.translationKey || (d.parent && e.data.parent === d.parent))
               .map((e) => ({ text: e.data.h1, href: pageHref(lang, e.data.urlPath) })),
+            // الأدلة بلا أب: فهرس الأدلة وأحدث ثلاثة منها (المجدول لا يظهر قبل يومه، فلا رابط مكسور)
+            ...(isGuide(entry) && !d.parent
+              ? [
+                  ...all
+                    .filter((e) => isGuide(e) && e !== entry && isLivePage(e))
+                    .sort(sortGuides)
+                    .slice(0, 3)
+                    .map((e) => ({ text: e.data.h1, href: pageHref(lang, e.data.urlPath) })),
+                  GUIDES_INDEX,
+                ]
+              : []),
           ],
         },
       };
