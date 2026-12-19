@@ -9,7 +9,7 @@ import ProductCard from '~/components/ui/ProductCard.astro';
 import { getProducts, activeOffer, productHref } from '~/utils/products';
 import { CATEGORY_LABELS } from '~/utils/taxonomy';
 import { getCollection } from 'astro:content';
-import { pageHref } from '~/utils/pages';
+import { isLivePage, pageHref } from '~/utils/pages';
 import type { Locale } from '~/utils/site';
 
 export interface Tile {
@@ -64,7 +64,7 @@ const CAT_LINE: Record<string, { ar: string; en: string }> = {
     en: 'Rental and sale for weddings, events and exhibitions',
   },
 };
-const pages = (await getCollection('pages')).filter((e) => e.data.status === 'published' && e.data.lang === lang);
+const pages = (await getCollection('pages')).filter((e) => isLivePage(e) && e.data.lang === lang);
 const workDate = (p: (typeof products)[number]) => {
   const w = p.data.latestWork;
   return w?.show && w.date ? +new Date(w.date) : 0;

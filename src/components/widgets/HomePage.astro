@@ -14,7 +14,7 @@ import OfferSlider from '~/components/widgets/OfferSlider.astro';
 import { Icon } from 'astro-icon/components';
 import { getSettings, toLocale, formatPhone } from '~/utils/site';
 import { buildHomeSchema } from '~/utils/schema';
-import { pageHref } from '~/utils/pages';
+import { isLivePage, pageHref } from '~/utils/pages';
 import { getLatestWorks } from '~/utils/products';
 
 const lang = toLocale(Astro.currentLocale);
@@ -22,7 +22,7 @@ const ar = lang === 'ar';
 const settings = await getSettings();
 const schema = settings ? buildHomeSchema(settings, lang, Astro.site!) : [];
 
-const published = (await getCollection('pages')).filter((p) => p.data.status === 'published' && p.data.lang === lang);
+const published = (await getCollection('pages')).filter((p) => isLivePage(p) && p.data.lang === lang);
 const linkOf = (key: string) => {
   const p = published.find((x) => x.data.translationKey === key);
   return p ? pageHref(lang, p.data.urlPath) : undefined;
